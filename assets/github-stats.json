@@ -1,75 +1,55 @@
 {
+  "steam": {
+    "personastate": 1,
+    "gameextrainfo": null,
+    "avatar": "https://avatars.steamstatic.com/a7b85c1debc6db3cb342f4f0a14f3bbe2d564f6d_medium.jpg",
+    "timecreated": 1584306745,
+    "lastlogoff": 1766285987,
+    "game_count": 276,
+    "total_playtime": 2698
+  },
   "summary": {
     "projects": 3,
-    "starredCount": 21,
-    "commits": 33,
+    "starredCount": 20,
+    "commits": 44,
     "followers": 0,
     "following": 3
   },
-  "repos": [
-    {
-      "name": "AutoClicker-AntiAFK",
-      "url": "https://github.com/Piotrunius/AutoClicker-AntiAFK",
-      "description": "Piotrunius AutoClicker & More",
-      "stars": 0,
-      "language": "Python",
-      "createdAt": "2025-08-19T16:38:34Z",
-      "updatedAt": "2025-12-10T09:51:26Z"
-    },
-    {
-      "name": "Bio",
-      "url": "https://github.com/Piotrunius/Bio",
-      "description": null,
-      "stars": 0,
-      "language": "CSS",
-      "createdAt": "2025-12-20T19:55:10Z",
-      "updatedAt": "2025-12-20T22:07:49Z"
-    },
-    {
-      "name": "Core-Scripts",
-      "url": "https://github.com/Piotrunius/Core-Scripts",
-      "description": "All of ROBLOX's core client scripts.",
-      "stars": 0,
-      "language": null,
-      "createdAt": "2022-07-15T15:03:10Z",
-      "updatedAt": "2022-07-13T16:17:39Z"
-    }
-  ],
   "recentCommits": [
     {
-      "message": "refactor: rewrite updateGitHubStats with activity-* structure and recentCommits; call on DOMContentLoaded",
+      "message": "final polish: restore background blobs and clean up CSS duplicates",
       "repo": "Bio",
       "author": "Piotrunius",
-      "date": "2025-12-20T22:07:38Z",
-      "url": "https://github.com/Piotrunius/Bio/commit/56d43ce0a7b89a08c817019e9c7cf0f0915538bd"
+      "date": "2025-12-21T03:25:46Z",
+      "url": "https://github.com/Piotrunius/Bio/commit/396d16484484648f07f9624465c0fb2a9c7ba710"
     },
     {
-      "message": "chore: update github stats",
-      "repo": "Bio",
-      "author": "GitHub Action",
-      "date": "2025-12-20T22:01:22Z",
-      "url": "https://github.com/Piotrunius/Bio/commit/8fcd66fed0e567863ba617eda73c439fdea93392"
-    },
-    {
-      "message": "fix: initGitHubStats renders activity-* items from stats.repos/starred; error-safe placeholders",
+      "message": "final fix: centered music, steam panel overhaul with playtime and fixed styling",
       "repo": "Bio",
       "author": "Piotrunius",
-      "date": "2025-12-20T21:57:50Z",
-      "url": "https://github.com/Piotrunius/Bio/commit/7690aafbc031c5163be95d93f7066e9281c9d997"
+      "date": "2025-12-21T03:14:27Z",
+      "url": "https://github.com/Piotrunius/Bio/commit/a0431ed6aaf272b77473f65a07523957b4d96a8f"
     },
     {
-      "message": "fix: use pre-generated stats for activity feed; correct audio path",
+      "message": "final: fixed music centering, steam avatar size and button readability",
       "repo": "Bio",
       "author": "Piotrunius",
-      "date": "2025-12-20T21:49:52Z",
-      "url": "https://github.com/Piotrunius/Bio/commit/17fff9ef040a14c0bf7a007556b7726dfc22014f"
+      "date": "2025-12-21T03:07:09Z",
+      "url": "https://github.com/Piotrunius/Bio/commit/d41c899606c529d4e8a133ad413f0901a4ee7551"
     },
     {
-      "message": "fix: truncate commit messages to 50 chars and update schedule to every 6 hours",
+      "message": "feat: disable automatic stats update on push",
       "repo": "Bio",
       "author": "Piotrunius",
-      "date": "2025-12-20T21:44:44Z",
-      "url": "https://github.com/Piotrunius/Bio/commit/3ff2553c865614628e465621d464dc4dac0d80e6"
+      "date": "2025-12-21T03:02:47Z",
+      "url": "https://github.com/Piotrunius/Bio/commit/2240c55b83e8e111e302e3c359b5ac7cfce1ccb3"
+    },
+    {
+      "message": "fix: remove last seen info, fix steam profile button and restore background blobs",
+      "repo": "Bio",
+      "author": "Piotrunius",
+      "date": "2025-12-21T02:58:54Z",
+      "url": "https://github.com/Piotrunius/Bio/commit/cd125766c7b50faaed99ad8645e59787078dc72c"
     },
     {
       "message": "Update AutoClicker.py",
@@ -109,31 +89,22 @@
   ],
   "starred": [
     {
-      "name": "Graphs",
-      "owner": "bloominstituteoftechnology",
-      "url": "https://github.com/bloominstituteoftechnology/Graphs",
-      "stars": 77,
-      "language": "Python",
-      "description": "Graphs, BFS, DFS, connected components",
-      "starredAt": "2025-12-20T22:08:58.151Z"
-    },
-    {
       "name": "qwen-code",
       "owner": "QwenLM",
       "url": "https://github.com/QwenLM/qwen-code",
-      "stars": 16590,
+      "stars": 16596,
       "language": "TypeScript",
       "description": "Qwen Code is a coding agent that lives in the digital world.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-12-09T15:58:30Z"
     },
     {
       "name": "open-webui",
       "owner": "open-webui",
       "url": "https://github.com/open-webui/open-webui",
-      "stars": 118308,
+      "stars": 118320,
       "language": "Svelte",
       "description": "User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-12-09T13:44:06Z"
     },
     {
       "name": "arcraiders-data",
@@ -142,7 +113,7 @@
       "stars": 196,
       "language": null,
       "description": "Free to use ARC Raiders game data in JSON Format.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-11-30T11:02:20Z"
     },
     {
       "name": "RaiderCache",
@@ -151,34 +122,34 @@
       "stars": 8,
       "language": "TypeScript",
       "description": "Searchable Arc Raider loot tiers",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-11-30T09:40:52Z"
     },
     {
       "name": "omarchy",
       "owner": "basecamp",
       "url": "https://github.com/basecamp/omarchy",
-      "stars": 18501,
+      "stars": 18504,
       "language": "Shell",
       "description": "Beautiful, Modern & Opinionated Linux",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-11-14T20:28:21Z"
     },
     {
       "name": "krohnkite",
       "owner": "esjeon",
       "url": "https://github.com/esjeon/krohnkite",
-      "stars": 1992,
+      "stars": 1993,
       "language": "TypeScript",
       "description": "A dynamic tiling extension for KWin",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-11-03T18:09:23Z"
     },
     {
       "name": "powerlevel10k",
       "owner": "romkatv",
       "url": "https://github.com/romkatv/powerlevel10k",
-      "stars": 52032,
+      "stars": 52033,
       "language": "Shell",
       "description": "A Zsh theme",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-10-22T19:34:06Z"
     },
     {
       "name": "steam-presence",
@@ -187,16 +158,16 @@
       "stars": 372,
       "language": "Python",
       "description": "A script that actually displays the game you're playing on discord",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-10-14T16:33:26Z"
     },
     {
       "name": "winutil",
       "owner": "ChrisTitusTech",
       "url": "https://github.com/ChrisTitusTech/winutil",
-      "stars": 44294,
+      "stars": 44319,
       "language": "PowerShell",
       "description": "Chris Titus Tech's Windows Utility - Install Programs, Tweaks, Fixes, and Updates",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-29T20:42:42Z"
     },
     {
       "name": "WinPwnage",
@@ -205,16 +176,16 @@
       "stars": 2729,
       "language": "Python",
       "description": "UAC bypass, Elevate, Persistence methods",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-29T20:41:42Z"
     },
     {
       "name": "Microsoft-Activation-Scripts",
       "owner": "massgravel",
       "url": "https://github.com/massgravel/Microsoft-Activation-Scripts",
-      "stars": 159973,
+      "stars": 159990,
       "language": "Batchfile",
       "description": "Open-source Windows and Office activator featuring HWID, Ohook, TSforge, and Online KMS activation methods, along with advanced troubleshooting.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-29T20:41:38Z"
     },
     {
       "name": "RoValra",
@@ -223,16 +194,16 @@
       "stars": 67,
       "language": "JavaScript",
       "description": "A forever free Roblox extension",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-29T20:41:22Z"
     },
     {
       "name": "gemini-cli",
       "owner": "google-gemini",
       "url": "https://github.com/google-gemini/gemini-cli",
-      "stars": 88096,
+      "stars": 88114,
       "language": "TypeScript",
       "description": "An open-source AI agent that brings the power of Gemini directly into your terminal.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-23T16:15:36Z"
     },
     {
       "name": "moodist",
@@ -241,7 +212,7 @@
       "stars": 3140,
       "language": "TypeScript",
       "description": "🌲 Ambient sounds for focus and calm.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-09-04T00:18:52Z"
     },
     {
       "name": "FMTransactionTriggerer",
@@ -250,7 +221,7 @@
       "stars": 6,
       "language": "Lua",
       "description": "Allows you to trigger transactions via the freemode script. Experimental only, use at your own risk.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-07-07T06:47:35Z"
     },
     {
       "name": "YimMenuV2",
@@ -259,25 +230,25 @@
       "stars": 911,
       "language": "C++",
       "description": "Experimental menu for GTA 5: Enhanced",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-07-07T06:47:19Z"
     },
     {
       "name": "glazewm",
       "owner": "glzr-io",
       "url": "https://github.com/glzr-io/glazewm",
-      "stars": 10891,
+      "stars": 10892,
       "language": "Rust",
       "description": "GlazeWM is a tiling window manager for Windows inspired by i3wm.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-06-17T03:39:52Z"
     },
     {
       "name": "yasb",
       "owner": "amnweb",
       "url": "https://github.com/amnweb/yasb",
-      "stars": 3740,
+      "stars": 3742,
       "language": "Python",
       "description": "A highly configurable Windows status bar written in Python. ",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2025-06-17T03:39:25Z"
     },
     {
       "name": "Malware-Database",
@@ -286,17 +257,17 @@
       "stars": 507,
       "language": "Assembly",
       "description": "A large repository of malware samples with 2500+ malware samples & source codes for a variety of platforms by Cryptware Apps.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2023-09-26T20:04:24Z"
     },
     {
       "name": "PeaZip",
       "owner": "peazip",
       "url": "https://github.com/peazip/PeaZip",
-      "stars": 6633,
+      "stars": 6635,
       "language": "Pascal",
       "description": "Free Zip / Unzip software and Rar file extractor. Cross-platform file and archive manager. Features volume spanning, compression, authenticated encryption. Supports 7Z, 7-Zip sfx, ACE, ARJ, Brotli, BZ2, CAB, CHM, CPIO, DEB, GZ, ISO, JAR, LHA/LZH, NSIS, OOo, PAQ/LPAQ, PEA, QUAD, RAR, RPM, split, TAR, Z, ZIP, ZIPX, Zstandard.",
-      "starredAt": "2025-12-20T22:08:58.151Z"
+      "starredAt": "2023-08-09T22:42:02Z"
     }
   ],
-  "lastUpdate": "2025-12-20T22:08:58.151Z"
+  "lastUpdate": "2025-12-21T03:27:47.535Z"
 }
