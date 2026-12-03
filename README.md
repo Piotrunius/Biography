@@ -1,163 +1,85 @@
-# Piotrunius Portfolio
+# Biography
 
-A beautiful, modern portfolio website showcasing real-time presence across multiple platforms. Features live status panels from Spotify, Steam, GitHub, Discord, and Roblox, combined with a glassmorphism design and interactive audio player.
+Biography powers [piotrunius.dev](https://piotrunius.dev/), a static portfolio website paired with Cloudflare Workers that aggregate live presence and status panels from Spotify, GitHub, Steam, Discord, and Roblox.
 
-> **Authorship Note:** This project was created by a human with approximately 15-20% AI assistance for ideation, wording, and refinements.
+The frontend renders synchronized skeleton states until external status checks settle, includes a local audio player with a canvas visualizer, and supports a KV-backed Privacy Mode switch through an authenticated admin endpoint.
 
----
+## Features
 
-## ✨ Key Features
+- Renders live presence cards for Spotify, GitHub, Steam, Discord (via Lanyard), and Roblox with coordinated skeleton loading and offline fallbacks.
+- Includes a local audio player with playback controls and visualizer.
+- Supports PWA installation and offline asset caching through a Service Worker (`sw.js`).
+- Provides a global KV-backed `PRIVACY_MODE` kill switch managed via `api/admin.js` using SHA-256 password verification.
+- Loads featured repository metadata dynamically from `projects.json` combined with GitHub API data.
 
-- 🎨 **Modern UI** - Modern frosted-glass aesthetic with smooth animations
-- 👻 **Synchronized Ghost Loaders** - Elegant skeleton loading screens that reveal all statuses simultaneously
-- 🎵 **Local Audio Player** - Built-in music player with visualizer
-- 📊 **Live Status Panels** - Real-time data from:
-  - 🎵 Spotify (currently playing song)
-  - 🐙 GitHub (profile stats & repositories)
-  - 🎮 Steam (player status & game)
-  - 💬 Discord (status & activities via Lanyard)
-  - 🎮 Roblox (presence status)
-- 📱 **PWA Support** - Install as app + offline caching
-- 📊 **Responsive Design** - Works on desktop, tablet, mobile
-- 🔐 **Privacy Mode** - Global kill-switch for all data with a native browser prompt authentication
-- 🛡️ **Robust Fallbacks** - Graceful error handling UI with default Offline states when APIs are unreachable
+## Architecture and stack
 
----
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| Frontend | HTML5, CSS3, ES6+ JavaScript | Static portfolio UI, audio player, and Service Worker caching |
+| Icons | Font Awesome 6.5.1 | Social and platform iconography |
+| API proxy | Cloudflare Workers (`api/*.js`) | Upstream API aggregation, token refresh, and CORS enforcement |
+| State storage | Cloudflare KV (`STATE`) | Token caching and global `PRIVACY_MODE` flag |
+| Hosting | GitHub Pages + Cloudflare | Custom domain hosting at `piotrunius.dev` |
 
-## 🛠 Tech Stack
+## Repository layout
 
-| Technology             | Purpose                     |
-| ---------------------- | --------------------------- |
-| **HTML5**              | Semantic markup             |
-| **CSS3**               | Modern styling & animations |
-| **JavaScript (ES6+)**  | Interactivity & API calls   |
-| **Cloudflare Workers** | Serverless API layer        |
-| **KV Storage**         | Token caching & settings    |
-| **Font Awesome 6.5.1** | Icon library                |
-
----
-
-## 📂 Project Structure
-
-```
+```text
 .
-├── 📄 index.html           # Main HTML
-├── 📄 404.html             # Custom error page
-├── 🎨 styles.css           # Global styles
-├── ⚙️ app.js              # Main JavaScript
-├── 🔧 sw.js                # Service Worker
-├── 📋 manifest.json        # PWA manifest
-├── 📚 projects.json        # Project data
-├── 🤖 robots.txt           # Search engine rules
-├── 🗺️ sitemap.xml         # XML sitemap
-├── 🌐 CNAME                # Custom domain configuration
-├── 🎼 assets/              # Static assets
-│   ├── pfp.*              # Profile pictures
-│   ├── audio.mp3          # Background music
-│   ├── nobara-icon.*      # OS icons
-│   └── *.svg              # Social icons
-├── 🔌 api/                 # Cloudflare Workers
-│   ├── spotify.js         # Spotify integration
-│   ├── github.js          # GitHub integration
-│   ├── steam.js           # Steam integration
-│   ├── discord.js         # Discord integration
-│   ├── roblox.js          # Roblox integration
-│   ├── admin.js           # Admin endpoint
-│   └── wrangler.*.toml    # Worker configurations
-└── 🚀 .github/workflows/   # CI/CD pipelines
-    └── deploy.yml         # GitHub Actions deployment
+├── index.html          # Main portfolio page
+├── 404.html            # Custom 404 fallback page
+├── styles.css          # Theme variables, glassmorphism styles, and layout
+├── app.js              # Status fetching, audio player, and project cards
+├── sw.js               # Service Worker for offline caching
+├── manifest.json       # Web app manifest
+├── projects.json       # Featured repository order and category mapping
+├── robots.txt          # Search engine crawl rules
+├── sitemap.xml         # XML sitemap
+├── CNAME               # GitHub Pages custom domain (piotrunius.dev)
+├── assets/             # Static images, icons, and audio files
+├── api/                # Cloudflare Workers and wrangler.*.toml configs
+└── .github/            # CI deployment workflow and project documentation
 ```
 
----
+## Local development
 
-## 🚀 Getting Started
-
-### Local Development
-
-#### Option 1: Direct File
-
-Simply open `index.html` in your browser.
-
-#### Option 2: Local Server
+Open `index.html` directly or serve the repository root over HTTP:
 
 ```bash
-# Python 3
-python -m http.server 8000
-
-# Or Node.js
-npx http-server
+python3 -m http.server 8000
 ```
 
-Then visit: **http://localhost:8000**
+Visit `http://localhost:8000` in your browser. Status panels require the Cloudflare Worker endpoints configured in `app.js`.
 
-### API Configuration
+## Cloudflare Workers
 
-The live status panels require Cloudflare Workers to fetch real-time data.
+Each integration lives in `api/` with its corresponding `wrangler.*.toml` configuration.
 
-#### Quick Setup
+| Worker | Data exposed | Required secrets / variables |
+| :--- | :--- | :--- |
+| `api/spotify.js` | Currently playing track | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` |
+| `api/github.js` | Profile stats and repositories | `GITHUB_TOKEN`, `GITHUB_USERNAME` |
+| `api/steam.js` | Player status and current game | `STEAM_API_KEY`, `STEAM_ID` |
+| `api/discord.js` | Presence status and activities | `DISCORD_ID` |
+| `api/roblox.js` | Presence status | `ROBLOX_USER_ID` |
+| `api/admin.js` | `PRIVACY_MODE` toggle endpoint | `ADMIN_PASSWORD` |
 
-1. **Create Cloudflare Workers Project**
-   - Visit [dash.cloudflare.com](https://dash.cloudflare.com/)
-   - Create a new Workers project
+> [!IMPORTANT]
+> `ADMIN_PASSWORD` in `api/admin.js` must be stored as a hex **SHA-256 hash** of the password rather than plaintext (`echo -n "your-password" | sha256sum`).
 
-2. **Create KV Namespace**
+<details>
+<summary>Worker deployment and Privacy Mode KV schema</summary>
 
-   ```bash
-   wrangler kv:namespace create "STATE"
-   ```
+1. Create the KV namespace:
 
-3. **Deploy Workers**
-   - Copy each `.js` file from `api/` folder
-   - Deploy to Cloudflare (or use Wrangler CLI)
-
-4. **Add Secrets to Dashboard**
-
-   ```
-   SPOTIFY_CLIENT_ID = "..."
-   SPOTIFY_CLIENT_SECRET = "..."
-   SPOTIFY_REFRESH_TOKEN = "..."
-   GITHUB_TOKEN = "..."
-   STEAM_API_KEY = "..."
-   STEAM_ID = "..."
-   DISCORD_ID = "..."
-   ROBLOX_USER_ID = "..."
-   ADMIN_PASSWORD = "..."
-   ```
-
-> **Admin password (SHA-256):** The `ADMIN_PASSWORD` secret must store a **SHA-256 hash** of the admin password, not the plaintext. Generate the hash locally with `echo -n "your-password" | sha256sum` (take the hex output, drop the trailing `-`), or compute it in a Worker with `crypto.subtle.digest('SHA-256', ...)`. Use a strong, high-entropy password. Note: this is a source/config change only - no deploy is part of this cleanup.
-
-5. **Update API URLs**
-   - Edit `app.js` to point to your deployed workers
-   - Example: `https://workers.example.com/spotify`
-
----
-
-## 🔌 API Workers
-
-Each worker requires specific environment variables and API credentials.
-
-### Available Workers
-
-| Worker         | Data                   | Secrets                                                               |
-| -------------- | ---------------------- | --------------------------------------------------------------------- |
-| **spotify.js** | 🎵 Playing song        | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` |
-| **github.js**  | 🐙 Profile & repos     | `GITHUB_TOKEN`, `GITHUB_USERNAME`                                     |
-| **steam.js**   | 🎮 Player status       | `STEAM_API_KEY`, `STEAM_ID`                                           |
-| **discord.js** | 💬 Status & activities | `DISCORD_ID`                                                          |
-| **roblox.js**  | 🎮 Presence status     | `ROBLOX_USER_ID`                                                      |
-| **admin.js**   | 🔐 Privacy Mode toggle | `ADMIN_PASSWORD`                                                      |
-
-### Privacy Mode
-
-All workers respect a global **Privacy Mode** flag:
-
-```
-KV Namespace: STATE
-Key: PRIVACY_MODE
-Value: "true" | "false"
+```bash
+wrangler kv namespace create "STATE"
 ```
 
-When enabled, all APIs return:
+2. Deploy each worker using its `api/wrangler.*.toml` file and configure secrets in the Cloudflare dashboard or with `wrangler secret put`.
+3. Update the worker base URLs in `app.js` if deploying under your own domain.
+
+All workers check the `STATE` KV namespace for `PRIVACY_MODE` (`"true"` or `"false"`). When enabled, endpoints return:
 
 ```json
 {
@@ -166,106 +88,33 @@ When enabled, all APIs return:
 }
 ```
 
----
+</details>
 
-## 🎨 Customization
+## Customization
 
-### Change Colors & Theme
-
-Edit `styles.css` to customize:
-
-- Primary color: `--primary`
-- Background: `--bg`
-- Other variables: `--text`, `--border`, `--card-bg`, `--glass-bg` (see `styles.css` `:root`)
-
-### Update Profile Info
-
-Edit `index.html`:
-
-- Name, bio, links in the hero section
-- Social media URLs
-- Contact information
-
-### Modify Project Data
-
-Edit `projects.json` to add/remove projects:
+- **Theme and colors:** Edit CSS custom properties under `:root` in [`styles.css`](styles.css) (`--primary`, `--bg`, `--text`, `--border`, `--card-bg`, `--glass-bg`).
+- **Profile details:** Update bio copy, links, and metadata in [`index.html`](index.html).
+- **Featured projects:** Edit [`projects.json`](projects.json) (`repo` must match the GitHub repository name; `type` is one of `archive`, `current`, `active`, or `collab`):
 
 ```json
 {
   "projects": [
     { "repo": "NexVid", "type": "archive", "order": 1 },
     { "repo": "Biography", "type": "current", "order": 2 },
-    { "repo": "Exam-Scraper", "type": "active", "order": 3 },
+    { "repo": "SystemUpdater", "type": "active", "order": 3 },
     { "repo": "Broadcast-generator", "type": "collab", "order": 4 }
   ]
 }
 ```
 
-- `repo` must match the GitHub repository name exactly (app.js matches `configMap` against `repo.name`).
-- `type` is one of `archive`, `current`, `active`, or `collab` (used as `displayType`; falls back to `active`).
-- `order` is an integer sort order (lower values appear first).
+## Contact
 
----
+- Website: [piotrunius.dev](https://piotrunius.dev/)
+- GitHub: [@Piotrunius](https://github.com/Piotrunius)
+- Email: [contact@piotrunius.dev](mailto:contact@piotrunius.dev)
 
-## 📱 Features in Detail
+See [CONTRIBUTING.md](.github/CONTRIBUTING.md) before opening a pull request, [SECURITY.md](.github/SECURITY.md) for reporting vulnerabilities, and [ACCESSIBILITY.md](.github/ACCESSIBILITY.md) for accessibility details.
 
-### 🎵 Audio Player
+## License
 
-- Local music playback with visualizer
-- Play/pause controls
-
-### 📊 Status Panels
-
-Real-time data updates (configurable interval):
-
-- **Spotify:** Album art, song title, artist, progress
-- **GitHub:** Profile picture, repos, followers, stats, and animated skeletons for recent activity
-- **Steam:** Avatar, username, current game, status
-- **Discord:** Status indicator, current activity, avatar
-- **Roblox:** Presence status, avatar, game location
-
-_Note: Status panels use a coordinated loading mechanism, ensuring Discord, Steam, and Roblox data fetches are fully settled before gracefully revealing the content together from a skeleton state._
-
----
-
-## 🌐 Live Site
-
-**https://piotrunius.dev/**
-
----
-
-## 📖 Documentation
-
-- [Cloudflare Workers Docs](https://developers.cloudflare.com/workers/)
-- [Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)
-
----
-
-## 🔗 Contact & Links
-
-| Platform    | Link                                                           |
-| ----------- | -------------------------------------------------------------- |
-| **Discord** | [@alciaforlife](https://discord.com/users/1166309729371439104) |
-| **GitHub**  | [@Piotrunius](https://github.com/Piotrunius)                   |
-| **Email**   | [contact@piotrunius.dev](mailto:contact@piotrunius.dev)        |
-
----
-
-## 📄 License
-
-This project is licensed under the [MIT License](LICENSE).
-
-Feel free to use, modify, and distribute this code as long as you include the original license.
-
----
-
-## 🙏 Acknowledgments
-
-- [Font Awesome](https://fontawesome.com/) - Icon library
-- [Cloudflare](https://www.cloudflare.com/) - Workers & KV storage
-- [Lanyard](https://lanyard.rest/) - Discord status API
-- The open-source community
-
----
-
-**Made with ❤️ by Piotrunius**
+Biography is maintained by [@Piotrunius](https://github.com/Piotrunius) and released under the [MIT License](LICENSE).
