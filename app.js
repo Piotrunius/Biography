@@ -12,7 +12,7 @@ const API_ENDPOINTS = {
   roblox: "https://roblox-api.piotrunius.workers.dev/",
   steam: "https://steam-api.piotrunius.workers.dev/",
   discord: "https://discord-api.piotrunius.workers.dev",
-  spotify: "https://spotify-api.piotrunius.workers.dev",
+  spotify: "https://deezer-api.piotrunius.workers.dev",
 };
 
 const logPerf = (...args) => console.log("[perf]", ...args);
@@ -1726,15 +1726,25 @@ async function updateSpotifyStatus() {
     }
 
     if (data && data.isPlaying) {
+      const durationMs = Number(data.durationMs) || 0;
+      const progressMs = Number(data.progressMs) || 0;
+      const safeUrl =
+        typeof data.songUrl === "string" && data.songUrl.startsWith("https://")
+          ? data.songUrl
+          : typeof data.url === "string" && data.url.startsWith("https://")
+            ? data.url
+            : "https://www.last.fm/user/Piotrunius0";
       const spotify = {
-        song: data.title,
-        artist: data.artist,
-        album: data.album,
-        album_art_url: data.albumArt,
-        track_id: data.songUrl.split("/").pop(),
+        song: data.title || "",
+        artist: data.artist || "",
+        album: data.album || "",
+        album_art_url: data.albumArt || "",
+        url: safeUrl,
+        track_id: `${data.artist || ""}-${data.title || ""}`,
+        hasProgress: durationMs > 0,
         timestamps: {
-          start: Date.now() - data.progressMs,
-          end: Date.now() - data.progressMs + data.durationMs,
+          start: Date.now() - progressMs,
+          end: Date.now() - progressMs + durationMs,
         },
       };
 
@@ -1752,9 +1762,14 @@ async function updateSpotifyStatus() {
       }
       lastSpotifyData = spotify;
 
-      // Start prediction loop if not running
-      if (!spotifyPredictorInterval) {
-        spotifyPredictorInterval = setInterval(predictSpotifyProgress, 1000);
+      // Start prediction loop only when real-time progress is available
+      if (spotify.hasProgress) {
+        if (!spotifyPredictorInterval) {
+          spotifyPredictorInterval = setInterval(predictSpotifyProgress, 1000);
+        }
+      } else if (spotifyPredictorInterval) {
+        clearInterval(spotifyPredictorInterval);
+        spotifyPredictorInterval = null;
       }
     } else {
       renderSpotifyEmpty(container);
@@ -1783,12 +1798,26 @@ function predictSpotifyProgress() {
 }
 
 function renderSpotifyActive(container, spotify) {
-  const start = spotify.timestamps.start;
-  const end = spotify.timestamps.end;
-  const now = Date.now();
-  const total = end - start;
-  const elapsed = Math.min(Math.max(now - start, 0), total);
-  const progress = (elapsed / total) * 100;
+  const esc = (str) =>
+    String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const hasProgress = !!spotify.hasProgress;
+  let elapsed = 0;
+  let total = 0;
+  let progress = 0;
+
+  if (hasProgress) {
+    const start = spotify.timestamps.start;
+    const end = spotify.timestamps.end;
+    const now = Date.now();
+    total = Math.max(end - start, 1);
+    elapsed = Math.min(Math.max(now - start, 0), total);
+    progress = (elapsed / total) * 100;
+  }
 
   const formatTime = (ms) => {
     const s = Math.floor(ms / 1000);
@@ -1797,36 +1826,47 @@ function renderSpotifyActive(container, spotify) {
   };
 
   // Use a simplified render to avoid heavy DOM reconstruction every second
-  const bar = container.querySelector(".spotify-progress-bar");
-  const timeStart = container.querySelector(".spotify-time span:first-child");
-
-  if (bar && timeStart && container.dataset.trackId === spotify.track_id) {
-    bar.style.width = `${progress}%`;
-    timeStart.textContent = formatTime(elapsed);
+  if (container.dataset.trackId === spotify.track_id) {
+    if (hasProgress) {
+      const bar = container.querySelector(".spotify-progress-bar");
+      const timeStart = container.querySelector(".spotify-time span:first-child");
+      if (bar && timeStart) {
+        bar.style.width = `${progress}%`;
+        timeStart.textContent = formatTime(elapsed);
+      }
+    }
     return;
   }
 
-  container.dataset.trackId = spotify.track_id;
-  container.innerHTML = `
-        <div class="spotify-active-layout">
-            <div class="spotify-art-wrapper">
-                <img src="${spotify.album_art_url}" alt="Album Art">
-            </div>
-            <div class="spotify-details">
-                <div class="spotify-track-name">${spotify.song}</div>
-                <div class="spotify-artist-name">${spotify.artist}</div>
-                ${spotify.album && spotify.album !== spotify.song ? `<div class="spotify-album-name">${spotify.album}</div>` : ""}
-
+  const progressMarkup = hasProgress
+    ? `
                 <div class="spotify-progress-container">
                     <div class="spotify-progress-bar" style="width: ${progress}%"></div>
                 </div>
                 <div class="spotify-time">
                     <span>${formatTime(elapsed)}</span>
                     <span>${formatTime(total)}</span>
-                </div>
+                </div>`
+    : "";
+
+  const artMarkup = spotify.album_art_url
+    ? `<img src="${esc(spotify.album_art_url)}" alt="Album Art">`
+    : `<i class="fas fa-music" aria-hidden="true"></i>`;
+
+  container.dataset.trackId = spotify.track_id;
+  container.innerHTML = `
+        <div class="spotify-active-layout">
+            <div class="spotify-art-wrapper">
+                ${artMarkup}
+            </div>
+            <div class="spotify-details">
+                <div class="spotify-track-name">${esc(spotify.song)}</div>
+                <div class="spotify-artist-name">${esc(spotify.artist)}</div>
+                ${spotify.album && spotify.album !== spotify.song ? `<div class="spotify-album-name">${esc(spotify.album)}</div>` : ""}
+                ${progressMarkup}
             </div>
             <div class="music-controls">
-                <a href="https://open.spotify.com/track/${spotify.track_id}" target="_blank" rel="noreferrer" class="music-btn">
+                <a href="${esc(spotify.url)}" target="_blank" rel="noreferrer" class="music-btn">
                     <span>Open</span>
                 </a>
             </div>

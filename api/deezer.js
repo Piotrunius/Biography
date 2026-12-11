@@ -1,0 +1,367 @@
+const NOW_PLAYING_KEY = "DEEZER_NOW_PLAYING";
+
+function timingSafeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string") return false;
+  const enc = new TextEncoder();
+  const ab = enc.encode(a);
+  const bb = enc.encode(b);
+  if (ab.length !== bb.length) return false;
+  let diff = 0;
+  for (let i = 0; i < ab.length; i++) {
+    diff |= ab[i] ^ bb[i];
+  }
+  return diff === 0;
+}
+
+function isSafeHttpsUrl(value) {
+  return typeof value === "string" && value.startsWith("https://");
+}
+
+function extractAuthToken(request) {
+  const auth = request.headers.get("Authorization") || "";
+  if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
+  if (auth.startsWith("Token ")) return auth.slice(6).trim();
+  return "";
+}
+
+async function lookupDeezerMeta(artist, title, env) {
+  const normKey = `DEEZER_META_${artist}_${title}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "_")
+    .slice(0, 120);
+
+  if (env.STATE) {
+    try {
+      const cached = await env.STATE.get(normKey, { type: "json" });
+      if (cached) return cached;
+    } catch (_) {
+      // ignore cache read errors
+    }
+  }
+
+  let meta = { albumArt: "", url: "", durationMs: 0, album: "" };
+  try {
+    const query = `artist:"${artist}" track:"${title}"`;
+    const res = await fetch(
+      `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=1`,
+      { headers: { Accept: "application/json" } },
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const first = Array.isArray(json.data) ? json.data[0] : null;
+      if (first) {
+        meta = {
+          albumArt:
+            (first.album &&
+              (first.album.cover_xl ||
+                first.album.cover_big ||
+                first.album.cover_medium)) ||
+            "",
+          url: first.link || "",
+          durationMs: first.duration ? Number(first.duration) * 1000 : 0,
+          album: (first.album && first.album.title) || "",
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("Deezer metadata lookup failed:", e);
+  }
+
+  if (env.STATE) {
+    try {
+      await env.STATE.put(normKey, JSON.stringify(meta), {
+        expirationTtl: 86_400,
+      });
+    } catch (_) {
+      // ignore cache write errors
+    }
+  }
+
+  return meta;
+}
+
+async function storeNowPlaying(env, incoming) {
+  const source = String(incoming.source || "unknown").slice(0, 32);
+
+  if (!incoming.isPlaying) {
+    // Only clear if the stop event came from the same device currently playing
+    const existing = await env.STATE.get(NOW_PLAYING_KEY, { type: "json" });
+    if (!existing || !existing.source || existing.source === source) {
+      await env.STATE.delete(NOW_PLAYING_KEY);
+    }
+    return { ok: true, isPlaying: false };
+  }
+
+  const title = String(incoming.title || "").slice(0, 200);
+  const artist = String(incoming.artist || "").slice(0, 200);
+  let album = String(incoming.album || "").slice(0, 200);
+  let albumArt = isSafeHttpsUrl(incoming.albumArt)
+    ? incoming.albumArt.slice(0, 500)
+    : "";
+  let url = isSafeHttpsUrl(incoming.url) ? incoming.url.slice(0, 500) : "";
+  const progressMs = Math.max(0, Number(incoming.progressMs) || 0);
+  let durationMs = Math.max(0, Number(incoming.durationMs) || 0);
+
+  // Enrich missing HD art / Deezer URL / duration (used by Android / TV scrobblers)
+  if ((!albumArt || !url || !durationMs) && artist && title) {
+    const enriched = await lookupDeezerMeta(artist, title, env);
+    if (!albumArt && isSafeHttpsUrl(enriched.albumArt)) {
+      albumArt = enriched.albumArt;
+    }
+    if (!url && isSafeHttpsUrl(enriched.url)) {
+      url = enriched.url;
+    }
+    if (!durationMs && enriched.durationMs > 0) {
+      durationMs = enriched.durationMs;
+    }
+    if (!album && enriched.album) {
+      album = enriched.album;
+    }
+  }
+
+  const stateObj = {
+    isPlaying: true,
+    source,
+    title,
+    artist,
+    album,
+    albumArt,
+    url,
+    progressMs,
+    durationMs,
+    hasLiveProgress: !!incoming.hasLiveProgress && durationMs > 0,
+    updatedAt: Date.now(),
+  };
+
+  const remainingSec =
+    durationMs > progressMs
+      ? Math.ceil((durationMs - progressMs) / 1000)
+      : 210;
+  const ttl = Math.min(Math.max(remainingSec + 45, 60), 1800);
+
+  await env.STATE.put(NOW_PLAYING_KEY, JSON.stringify(stateObj), {
+    expirationTtl: ttl,
+  });
+
+  return { ok: true, ttl, source };
+}
+
+export default {
+  async fetch(request, env) {
+    const ALLOWED_ORIGIN = "https://piotrunius.dev";
+    const corsHeaders = {
+      "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "Permissions-Policy": "geolocation=(), camera=(), microphone=()",
+    };
+
+    if (request.method === "OPTIONS") {
+      return new Response(null, { headers: corsHeaders });
+    }
+
+    const reqUrl = new URL(request.url);
+    const pathname = reqUrl.pathname.replace(/\/+$/, "") || "/";
+
+    // ListenBrainz-compatible token validation (used by Pano Scrobbler on Android & Android TV)
+    if (request.method === "GET" && pathname === "/1/validate-token") {
+      const expectedSecret = env.DEEZER_SYNC_SECRET;
+      const token =
+        extractAuthToken(request) || reqUrl.searchParams.get("token") || "";
+      const valid = !!(
+        expectedSecret &&
+        token &&
+        timingSafeEqual(token, expectedSecret)
+      );
+      return new Response(
+        JSON.stringify(
+          valid
+            ? { code: 200, message: "Token valid.", valid: true, user_name: "Piotrunius" }
+            : { code: 401, message: "Invalid token.", valid: false },
+        ),
+        {
+          status: valid ? 200 : 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        },
+      );
+    }
+
+    // Authenticated POST endpoints:
+    // - POST /                  -> native Linux MPRIS daemon
+    // - POST /1/submit-listens  -> ListenBrainz-compatible (Pano Scrobbler on Android & Android TV)
+    if (request.method === "POST") {
+      try {
+        const expectedSecret = env.DEEZER_SYNC_SECRET;
+        if (!expectedSecret) {
+          return new Response(
+            JSON.stringify({ error: "DEEZER_SYNC_SECRET not configured" }),
+            {
+              status: 500,
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            },
+          );
+        }
+
+        const token = extractAuthToken(request);
+        if (!token || !timingSafeEqual(token, expectedSecret)) {
+          return new Response(JSON.stringify({ error: "Unauthorized" }), {
+            status: 401,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const body = await request.json();
+
+        // ListenBrainz-compatible payload from Pano Scrobbler (Android / Android TV)
+        if (pathname === "/1/submit-listens") {
+          const listenType = body.listen_type;
+          if (listenType === "playing_now") {
+            const first = Array.isArray(body.payload) ? body.payload[0] : null;
+            const meta = (first && first.track_metadata) || {};
+            const extra = meta.additional_info || {};
+            const durationMs = extra.duration_ms
+              ? Number(extra.duration_ms)
+              : extra.duration
+                ? Number(extra.duration) * 1000
+                : 0;
+            const res = await storeNowPlaying(env, {
+              isPlaying: !!(meta.track_name && meta.artist_name),
+              source: "mobile",
+              title: meta.track_name || "",
+              artist: meta.artist_name || "",
+              album: meta.release_name || "",
+              durationMs,
+              progressMs: 0,
+              hasLiveProgress: durationMs > 0,
+            });
+            return new Response(JSON.stringify({ status: "ok", ...res }), {
+              headers: { ...corsHeaders, "Content-Type": "application/json" },
+            });
+          }
+          // For "single" / "import" scrobbles (track finished), acknowledge cleanly
+          return new Response(JSON.stringify({ status: "ok" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        // Native POST / payload (Linux MPRIS daemon)
+        const res = await storeNowPlaying(env, {
+          isPlaying: !!body.isPlaying,
+          source: body.source || "pc",
+          title: body.title,
+          artist: body.artist,
+          album: body.album,
+          albumArt: body.albumArt,
+          url: body.url,
+          progressMs: body.progressMs,
+          durationMs: body.durationMs,
+          hasLiveProgress: true,
+        });
+        return new Response(JSON.stringify(res), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (err) {
+        console.error("Deezer worker POST error:", err);
+        return new Response(JSON.stringify({ error: "Invalid payload" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+    }
+
+    // Public GET / endpoint consumed by piotrunius.dev
+    try {
+      // Rate limiting: max 30 requests / 60 seconds / IP
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const rlKey = `RL_deezer_${ip}`;
+      const rlNow = Date.now();
+      let rl = null;
+      try {
+        rl = await env.STATE.get(rlKey, { type: "json" });
+      } catch (_) {}
+      if (rl && rlNow - rl.w < 60_000) {
+        if (rl.c >= 30) {
+          return new Response(JSON.stringify({ error: "Too Many Requests" }), {
+            status: 429,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        await env.STATE.put(rlKey, JSON.stringify({ c: rl.c + 1, w: rl.w }), {
+          expirationTtl: 120,
+        });
+      } else {
+        await env.STATE.put(rlKey, JSON.stringify({ c: 1, w: rlNow }), {
+          expirationTtl: 120,
+        });
+      }
+
+      // 1) Privacy mode check
+      const privacyStatus = await env.STATE.get("PRIVACY_MODE");
+      if (privacyStatus === "true") {
+        return new Response(
+          JSON.stringify({
+            privacyMode: true,
+            message: "Privacy Mode Active",
+          }),
+          {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+
+      // 2) Read current playback state from KV
+      const state = await env.STATE.get(NOW_PLAYING_KEY, { type: "json" });
+      if (!state || !state.isPlaying || !state.title) {
+        return new Response(
+          JSON.stringify({ isPlaying: false, privacyMode: false }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+
+      const elapsedSinceUpdate = Math.max(
+        0,
+        Date.now() - (state.updatedAt || 0),
+      );
+      const liveProgressMs = (state.progressMs || 0) + elapsedSinceUpdate;
+
+      if (state.durationMs > 0 && liveProgressMs > state.durationMs + 15_000) {
+        return new Response(
+          JSON.stringify({ isPlaying: false, privacyMode: false }),
+          { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+
+      const clampedProgressMs =
+        state.durationMs > 0
+          ? Math.min(liveProgressMs, state.durationMs)
+          : 0;
+
+      const responsePayload = {
+        privacyMode: false,
+        isPlaying: true,
+        title: state.title,
+        artist: state.artist || "",
+        album: state.album || "",
+        albumArt: state.albumArt || "",
+        url: state.url || "",
+        songUrl: state.url || "",
+        progressMs: state.hasLiveProgress ? clampedProgressMs : 0,
+        durationMs: state.hasLiveProgress ? state.durationMs || 0 : 0,
+        source: state.source || "deezer",
+      };
+
+      return new Response(JSON.stringify(responsePayload), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    } catch (err) {
+      console.error("Deezer worker GET error:", err);
+      return new Response(JSON.stringify({ error: "Internal server error" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+  },
+};
