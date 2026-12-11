@@ -18,10 +18,9 @@ function isSafeHttpsUrl(value) {
 }
 
 function extractAuthToken(request) {
-  const auth = request.headers.get("Authorization") || "";
-  if (auth.startsWith("Bearer ")) return auth.slice(7).trim();
-  if (auth.startsWith("Token ")) return auth.slice(6).trim();
-  return "";
+  const auth = (request.headers.get("Authorization") || "").trim();
+  const match = auth.match(/^(?:bearer|token)\s+(.+)$/i);
+  return match ? match[1].trim() : "";
 }
 
 async function lookupDeezerMeta(artist, title, env) {
@@ -164,13 +163,17 @@ export default {
     }
 
     const reqUrl = new URL(request.url);
-    const pathname = reqUrl.pathname.replace(/\/+$/, "") || "/";
+    const pathname =
+      reqUrl.pathname.replace(/\/+/g, "/").replace(/\/+$/, "") || "/";
 
     // ListenBrainz-compatible token validation (used by Pano Scrobbler on Android & Android TV)
     if (request.method === "GET" && pathname === "/1/validate-token") {
       const expectedSecret = env.DEEZER_SYNC_SECRET;
-      const token =
-        extractAuthToken(request) || reqUrl.searchParams.get("token") || "";
+      const token = (
+        extractAuthToken(request) ||
+        reqUrl.searchParams.get("token") ||
+        ""
+      ).trim();
       const valid = !!(
         expectedSecret &&
         token &&
