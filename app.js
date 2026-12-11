@@ -550,10 +550,10 @@ function getDefaultConfig() {
         color: "#ffffff",
       },
       {
-        label: "Spotify",
-        svg: "assets/spotify.svg",
-        url: "https://stats.fm/piotrunius",
-        color: "#1DB954",
+        label: "Deezer",
+        svg: "assets/deezer.svg",
+        url: "https://www.deezer.com/en/playlist/16087481503",
+        color: "#A238FF",
       },
       {
         label: "Steam",
@@ -583,8 +583,8 @@ function getDefaultConfig() {
     music: {
       title: "Xtal",
       artist: "Aphex Twin",
-      artistUrl: "https://open.spotify.com/artist/6kBDZFXuLrZgHnvmPu9NsG",
-      url: "https://open.spotify.com/track/7o2AeQZzfCERsRmOM86EcB?si=e11e2ac678234f42",
+      artistUrl: "https://www.deezer.com/en/artist/580",
+      url: "https://www.deezer.com/en/track/123789736",
     },
     audio: {
       src: "assets/audio.mp3",
