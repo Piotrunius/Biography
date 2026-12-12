@@ -14,7 +14,9 @@ function timingSafeEqual(a, b) {
 }
 
 function isSafeHttpsUrl(value) {
-  return typeof value === "string" && value.startsWith("https://");
+  if (typeof value !== "string" || !value.startsWith("https://")) return false;
+  if (/\/(?:undefined|null)(?:[/?#]|$)/i.test(value)) return false;
+  return true;
 }
 
 function extractAuthToken(request) {
@@ -57,15 +59,111 @@ async function searchDeezerApi(query, artist, title) {
     const ia = normalizeSearchText(it.artist && it.artist.name);
     const itTitle = normalizeSearchText(stripTitleNoise(it.title));
     return (
+      ia &&
+      normArtist &&
       (ia.includes(normArtist) || normArtist.includes(ia)) &&
+      itTitle &&
+      normTitle &&
       (itTitle.includes(normTitle) || normTitle.includes(itTitle))
     );
   });
-  return exact || items[0];
+  if (exact) return exact;
+
+  // Require at least artist match so podcasts do not match unrelated songs
+  const artistMatch = items.find((it) => {
+    const ia = normalizeSearchText(it.artist && it.artist.name);
+    return (
+      ia && normArtist && (ia.includes(normArtist) || normArtist.includes(ia))
+    );
+  });
+  return artistMatch || null;
 }
 
-async function lookupDeezerMeta(artist, title, env) {
-  const normKey = `DEEZER_META_V2_${artist}_${title}`
+async function lookupPodcastMeta(showName) {
+  const cleanShow = String(showName || "").trim();
+  if (!cleanShow) return null;
+
+  const normShow = normalizeSearchText(cleanShow);
+  const deezerSearchUrl = (name) =>
+    `https://www.deezer.com/search/${encodeURIComponent(name || cleanShow)}/podcast`;
+
+  const isNameMatch = (candidate) => {
+    const name = normalizeSearchText(candidate);
+    return (
+      !!name &&
+      !!normShow &&
+      (name === normShow ||
+        name.includes(normShow) ||
+        normShow.includes(name))
+    );
+  };
+
+  // 1) fyyd open podcast directory API (works reliably from Cloudflare Workers)
+  try {
+    const res = await fetch(
+      `https://api.fyyd.de/0.2/search/podcast?title=${encodeURIComponent(cleanShow)}&count=5`,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "piotrunius-deezer-worker/1.0",
+        },
+      },
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const results = Array.isArray(json.data) ? json.data : [];
+      const match = results.find((r) => isNameMatch(r.title)) || null;
+      if (match) {
+        const art = match.imgURL || match.thumbImageURL || "";
+        return {
+          albumArt: isSafeHttpsUrl(art) ? art : "",
+          url: deezerSearchUrl(match.title || cleanShow),
+          durationMs: 0,
+          album: "",
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("fyyd podcast lookup failed:", e);
+  }
+
+  // 2) Fallback: Spreaker public API (covers Polish/EU shows hosted on Spreaker, e.g. Kryminatorium)
+  try {
+    const res = await fetch(
+      `https://api.spreaker.com/v2/search?type=shows&q=${encodeURIComponent(cleanShow)}&limit=5`,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": "piotrunius-deezer-worker/1.0",
+        },
+      },
+    );
+    if (res.ok) {
+      const json = await res.json();
+      const items =
+        (json.response && Array.isArray(json.response.items)
+          ? json.response.items
+          : []) || [];
+      const match = items.find((r) => isNameMatch(r.title)) || null;
+      if (match) {
+        const art = match.image_original_url || match.image_url || "";
+        return {
+          albumArt: isSafeHttpsUrl(art) ? art : "",
+          url: deezerSearchUrl(match.title || cleanShow),
+          durationMs: 0,
+          album: "",
+        };
+      }
+    }
+  } catch (e) {
+    console.warn("Spreaker podcast lookup failed:", e);
+  }
+
+  return null;
+}
+
+async function lookupDeezerMeta(artist, title, env, preferPodcast = false) {
+  const normKey = `DEEZER_META_V3_${preferPodcast ? "pod_" : ""}${artist}_${title}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .slice(0, 120);
@@ -81,33 +179,42 @@ async function lookupDeezerMeta(artist, title, env) {
 
   let meta = { albumArt: "", url: "", durationMs: 0, album: "" };
   try {
-    const cleanTitle = stripTitleNoise(title);
-    const queries = [
-      `artist:"${artist}" track:"${title}"`,
-      `${artist} ${title}`,
-    ];
-    if (cleanTitle && cleanTitle !== title) {
-      queries.push(`${artist} ${cleanTitle}`);
-    }
+    if (preferPodcast) {
+      const pod = await lookupPodcastMeta(artist);
+      if (pod) meta = pod;
+    } else {
+      const cleanTitle = stripTitleNoise(title);
+      const queries = [
+        `artist:"${artist}" track:"${title}"`,
+        `${artist} ${title}`,
+      ];
+      if (cleanTitle && cleanTitle !== title) {
+        queries.push(`${artist} ${cleanTitle}`);
+      }
 
-    let match = null;
-    for (const q of queries) {
-      match = await searchDeezerApi(q, artist, title);
-      if (match) break;
-    }
+      let match = null;
+      for (const q of queries) {
+        match = await searchDeezerApi(q, artist, title);
+        if (match) break;
+      }
 
-    if (match) {
-      meta = {
-        albumArt:
-          (match.album &&
-            (match.album.cover_xl ||
-              match.album.cover_big ||
-              match.album.cover_medium)) ||
-          "",
-        url: match.link || "",
-        durationMs: match.duration ? Number(match.duration) * 1000 : 0,
-        album: (match.album && match.album.title) || "",
-      };
+      if (match) {
+        meta = {
+          albumArt:
+            (match.album &&
+              (match.album.cover_xl ||
+                match.album.cover_big ||
+                match.album.cover_medium)) ||
+            "",
+          url: match.link || "",
+          durationMs: match.duration ? Number(match.duration) * 1000 : 0,
+          album: (match.album && match.album.title) || "",
+        };
+      } else {
+        // Fallback to podcast lookup when no Deezer music track matches
+        const pod = await lookupPodcastMeta(artist);
+        if (pod) meta = pod;
+      }
     }
   } catch (e) {
     console.warn("Deezer metadata lookup failed:", e);
@@ -148,9 +255,17 @@ async function storeNowPlaying(env, incoming) {
   const progressMs = Math.max(0, Number(incoming.progressMs) || 0);
   let durationMs = Math.max(0, Number(incoming.durationMs) || 0);
 
-  // Enrich missing HD art / Deezer URL / duration (used by Android / TV scrobblers)
-  if ((!albumArt || !url || !durationMs) && artist && title) {
-    const enriched = await lookupDeezerMeta(artist, title, env);
+  // Enrich missing HD art / Deezer URL / duration (Android / TV scrobblers & PC podcasts)
+  const lookupArtist = artist || album;
+  const isPcPodcast =
+    albumArt.includes("/images/talk/") || (!artist && !!album);
+  if ((!albumArt || !url || !durationMs) && lookupArtist && title) {
+    const enriched = await lookupDeezerMeta(
+      lookupArtist,
+      title,
+      env,
+      isPcPodcast,
+    );
     if (!albumArt && isSafeHttpsUrl(enriched.albumArt)) {
       albumArt = enriched.albumArt;
     }
@@ -183,7 +298,7 @@ async function storeNowPlaying(env, incoming) {
     durationMs > progressMs
       ? Math.ceil((durationMs - progressMs) / 1000)
       : 210;
-  const ttl = Math.min(Math.max(remainingSec + 45, 60), 1800);
+  const ttl = Math.min(Math.max(remainingSec + 45, 60), 7200);
 
   await env.STATE.put(NOW_PLAYING_KEY, JSON.stringify(stateObj), {
     expirationTtl: ttl,
