@@ -8,11 +8,11 @@ let audioPlaying = false;
 let wasAudioPlaying = false;
 const githubUsername = "Piotrunius";
 const API_ENDPOINTS = {
-  github: "https://github-api.piotrunius.workers.dev/",
-  roblox: "https://roblox-api.piotrunius.workers.dev/",
-  steam: "https://steam-api.piotrunius.workers.dev/",
-  discord: "https://discord-api.piotrunius.workers.dev",
-  spotify: "https://deezer-api.piotrunius.workers.dev",
+  github: "https://piotrunius.dev/api/github",
+  roblox: "https://piotrunius.dev/api/roblox",
+  steam: "https://piotrunius.dev/api/steam",
+  discord: "https://piotrunius.dev/api/discord",
+  spotify: "https://piotrunius.dev/api/deezer",
 };
 
 const logPerf = (...args) => console.log("[perf]", ...args);
@@ -2250,11 +2250,11 @@ async function showPrivacyModal() {
   if (!password) return;
 
   try {
-    const statusRes = await fetch("https://github-api.piotrunius.workers.dev/");
+    const statusRes = await fetch("https://piotrunius.dev/api/github");
     const statusData = await statusRes.json();
     const action = statusData.privacyMode === true ? "disable" : "enable";
 
-    const res = await fetch("https://admin-control.piotrunius.workers.dev/", {
+    const res = await fetch("https://piotrunius.dev/api/admin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ password, action }),

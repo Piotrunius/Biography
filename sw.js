@@ -1,5 +1,5 @@
 // Service Worker — Stale-While-Revalidate Cache Strategy
-const CACHE_NAME = "piotrunius-bio-v11";
+const CACHE_NAME = "piotrunius-bio-v12";
 const urlsToCache = [
   "/",
   "/index.html",
@@ -51,6 +51,11 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
 
   if (url.origin !== location.origin) {
+    return;
+  }
+
+  // Never cache live API Worker routes
+  if (url.pathname.startsWith("/api/")) {
     return;
   }
 

@@ -211,7 +211,10 @@ export default {
 
     const reqUrl = new URL(request.url);
     const pathname =
-      reqUrl.pathname.replace(/\/+/g, "/").replace(/\/+$/, "") || "/";
+      reqUrl.pathname
+        .replace(/^\/api\/deezer(?=\/|$)/, "")
+        .replace(/\/+/g, "/")
+        .replace(/\/+$/, "") || "/";
 
     // ListenBrainz-compatible token validation (used by Pano Scrobbler on Android & Android TV)
     if (request.method === "GET" && pathname === "/1/validate-token") {
