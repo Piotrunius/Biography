@@ -23,8 +23,49 @@ function extractAuthToken(request) {
   return match ? match[1].trim() : "";
 }
 
+function normalizeSearchText(str) {
+  return String(str || "")
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+function stripTitleNoise(title) {
+  return String(title || "")
+    .replace(/\s*[\(\[].*?[\)\]]\s*/g, " ")
+    .replace(/\s+-\s+(remaster|single|radio edit|version).*$/i, "")
+    .trim();
+}
+
+async function searchDeezerApi(query, artist, title) {
+  const res = await fetch(
+    `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=5`,
+    { headers: { Accept: "application/json" } },
+  );
+  if (!res.ok) return null;
+  const json = await res.json();
+  const items = Array.isArray(json.data) ? json.data : [];
+  if (!items.length) return null;
+
+  const normArtist = normalizeSearchText(artist);
+  const normTitle = normalizeSearchText(stripTitleNoise(title));
+
+  // Prefer exact/close artist + title match over unrelated hits
+  const exact = items.find((it) => {
+    const ia = normalizeSearchText(it.artist && it.artist.name);
+    const itTitle = normalizeSearchText(stripTitleNoise(it.title));
+    return (
+      (ia.includes(normArtist) || normArtist.includes(ia)) &&
+      (itTitle.includes(normTitle) || normTitle.includes(itTitle))
+    );
+  });
+  return exact || items[0];
+}
+
 async function lookupDeezerMeta(artist, title, env) {
-  const normKey = `DEEZER_META_${artist}_${title}`
+  const normKey = `DEEZER_META_V2_${artist}_${title}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .slice(0, 120);
@@ -32,7 +73,7 @@ async function lookupDeezerMeta(artist, title, env) {
   if (env.STATE) {
     try {
       const cached = await env.STATE.get(normKey, { type: "json" });
-      if (cached) return cached;
+      if (cached && (cached.albumArt || cached.url)) return cached;
     } catch (_) {
       // ignore cache read errors
     }
@@ -40,33 +81,39 @@ async function lookupDeezerMeta(artist, title, env) {
 
   let meta = { albumArt: "", url: "", durationMs: 0, album: "" };
   try {
-    const query = `artist:"${artist}" track:"${title}"`;
-    const res = await fetch(
-      `https://api.deezer.com/search?q=${encodeURIComponent(query)}&limit=1`,
-      { headers: { Accept: "application/json" } },
-    );
-    if (res.ok) {
-      const json = await res.json();
-      const first = Array.isArray(json.data) ? json.data[0] : null;
-      if (first) {
-        meta = {
-          albumArt:
-            (first.album &&
-              (first.album.cover_xl ||
-                first.album.cover_big ||
-                first.album.cover_medium)) ||
-            "",
-          url: first.link || "",
-          durationMs: first.duration ? Number(first.duration) * 1000 : 0,
-          album: (first.album && first.album.title) || "",
-        };
-      }
+    const cleanTitle = stripTitleNoise(title);
+    const queries = [
+      `artist:"${artist}" track:"${title}"`,
+      `${artist} ${title}`,
+    ];
+    if (cleanTitle && cleanTitle !== title) {
+      queries.push(`${artist} ${cleanTitle}`);
+    }
+
+    let match = null;
+    for (const q of queries) {
+      match = await searchDeezerApi(q, artist, title);
+      if (match) break;
+    }
+
+    if (match) {
+      meta = {
+        albumArt:
+          (match.album &&
+            (match.album.cover_xl ||
+              match.album.cover_big ||
+              match.album.cover_medium)) ||
+          "",
+        url: match.link || "",
+        durationMs: match.duration ? Number(match.duration) * 1000 : 0,
+        album: (match.album && match.album.title) || "",
+      };
     }
   } catch (e) {
     console.warn("Deezer metadata lookup failed:", e);
   }
 
-  if (env.STATE) {
+  if (env.STATE && (meta.albumArt || meta.url)) {
     try {
       await env.STATE.put(normKey, JSON.stringify(meta), {
         expirationTtl: 86_400,
