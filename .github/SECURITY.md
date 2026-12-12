@@ -35,5 +35,5 @@ The canonical security contact metadata for `piotrunius.dev` is published at `ht
 
 ### Out of scope
 
-- Rate limits, outages, or upstream API changes in Spotify, GitHub, Steam, Discord/Lanyard, or Roblox.
+- Rate limits, outages, or upstream API changes in Deezer, GitHub, Steam, Discord/Lanyard, or Roblox.
 - Automated scanner noise lacking an exploitable impact.

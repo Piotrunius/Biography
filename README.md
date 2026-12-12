@@ -1,12 +1,12 @@
 # Biography
 
-Biography powers [piotrunius.dev](https://piotrunius.dev/), a static portfolio website paired with Cloudflare Workers that aggregate live presence and status panels from Spotify, GitHub, Steam, Discord, and Roblox.
+Biography powers [piotrunius.dev](https://piotrunius.dev/), a static portfolio website paired with Cloudflare Workers that aggregate live presence and status panels from Deezer, GitHub, Steam, Discord, and Roblox.
 
 The frontend renders synchronized skeleton states until external status checks settle, includes a local audio player with a canvas visualizer, and supports a KV-backed Privacy Mode switch through an authenticated admin endpoint.
 
 ## Features
 
-- Renders live presence cards for Spotify, GitHub, Steam, Discord (via Lanyard), and Roblox with coordinated skeleton loading and offline fallbacks.
+- Renders live presence cards for Deezer, GitHub, Steam, Discord (via Lanyard), and Roblox with coordinated skeleton loading and offline fallbacks.
 - Includes a local audio player with playback controls and visualizer.
 - Supports PWA installation and offline asset caching through a Service Worker (`sw.js`).
 - Provides a global KV-backed `PRIVACY_MODE` kill switch managed via `api/admin.js` using SHA-256 password verification.
@@ -19,7 +19,7 @@ The frontend renders synchronized skeleton states until external status checks s
 | Frontend | HTML5, CSS3, ES6+ JavaScript | Static portfolio UI, audio player, and Service Worker caching |
 | Icons | Font Awesome 6.5.1 | Social and platform iconography |
 | API proxy | Cloudflare Workers (`api/*.js`) | Upstream API aggregation, token refresh, and CORS enforcement |
-| State storage | Cloudflare KV (`STATE`) | Token caching and global `PRIVACY_MODE` flag |
+| State storage | Cloudflare KV (`STATE`) | Playback state, metadata caching, and global `PRIVACY_MODE` flag |
 | Hosting | GitHub Pages + Cloudflare | Custom domain hosting at `piotrunius.dev` |
 
 ## Repository layout
@@ -57,7 +57,7 @@ Each integration lives in `api/` with its corresponding `wrangler.*.toml` config
 
 | Worker | Data exposed | Required secrets / variables |
 | :--- | :--- | :--- |
-| `api/spotify.js` | Currently playing track | `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET`, `SPOTIFY_REFRESH_TOKEN` |
+| `api/deezer.js` | Live playback status and Deezer metadata enrichment | `DEEZER_SYNC_SECRET` |
 | `api/github.js` | Profile stats and repositories | `GITHUB_TOKEN`, `GITHUB_USERNAME` |
 | `api/steam.js` | Player status and current game | `STEAM_API_KEY`, `STEAM_ID` |
 | `api/discord.js` | Presence status and activities | `DISCORD_ID` |
