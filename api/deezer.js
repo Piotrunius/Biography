@@ -85,7 +85,7 @@ async function lookupPodcastMeta(showName) {
 
   const normShow = normalizeSearchText(cleanShow);
   const deezerSearchUrl = (name) =>
-    `https://www.deezer.com/search/${encodeURIComponent(name || cleanShow)}/podcast`;
+    `https://www.deezer.com/search/${encodeURIComponent(name || cleanShow)}/show`;
 
   const isNameMatch = (candidate) => {
     const name = normalizeSearchText(candidate);
@@ -163,7 +163,7 @@ async function lookupPodcastMeta(showName) {
 }
 
 async function lookupDeezerMeta(artist, title, env, preferPodcast = false) {
-  const normKey = `DEEZER_META_V3_${preferPodcast ? "pod_" : ""}${artist}_${title}`
+  const normKey = `DEEZER_META_V4_${preferPodcast ? "pod_" : ""}${artist}_${title}`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_")
     .slice(0, 120);
